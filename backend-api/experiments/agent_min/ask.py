@@ -4,7 +4,9 @@
     uv run python -m experiments.agent_min.ask "魚缸現在正常嗎?" --scenario temp_high
 
 - --scenario:假魚缸狀態。可用 normal、temp_high、ph_stuck、offline,預設 normal。
-- --model:Gemini 模型 ID。預設讀 .env 的 GEMINI_MODEL。
+- --provider:模型服務。gemini 或 ollama,預設 gemini。
+- --model:模型名稱。預設讀 .env 的 GEMINI_MODEL 或 OLLAMA_MODEL。
+- --num-gpu:Ollama 放上顯卡的層數。預設讀 .env 的 OLLAMA_NUM_GPU。
 - 每次問答寫一行紀錄到 experiments/agent_min/results/。這個資料夾不進 git。
 
 只送假資料和測試問題給 Gemini。理由：免費方案會用送出的內容改進產品。
@@ -18,14 +20,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from app.config import get_settings
 from app.llm_orchestrator.fallback import REASON_LABELS
-from app.llm_orchestrator.gemini import GeminiModel
 from app.llm_orchestrator.loop import AgentResult, run_agent
 from app.llm_orchestrator.record import append_jsonl
 from app.llm_tools.fake_data import DEVICE_ID, SCENARIOS, FakeTankDataSource, make_snapshot
 from app.llm_tools.registry import build_registry
-from experiments.agent_min.run_eval import eval_limits
+from experiments.agent_min.run_eval import PROVIDERS, build_model, prepare
 
 RESULTS_DIR = Path(__file__).parent / "results"
 
@@ -38,17 +38,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="對假魚缸提問")
     parser.add_argument("question")
     parser.add_argument("--scenario", choices=list(SCENARIOS), default="normal")
-    parser.add_argument("--model", help="Gemini 模型 ID。預設讀 .env 的 GEMINI_MODEL")
+    parser.add_argument("--provider", choices=PROVIDERS, default="gemini", help="模型服務。預設 gemini")
+    parser.add_argument("--model", help="模型名稱。預設讀 .env 的 GEMINI_MODEL 或 OLLAMA_MODEL")
+    parser.add_argument("--num-gpu", type=int, help="Ollama 放上顯卡的層數。預設讀 .env 的 OLLAMA_NUM_GPU")
     args = parser.parse_args()
 
-    settings = get_settings()
-    if settings.gemini_api_key is None:
-        sys.exit("沒有設定 GEMINI_API_KEY。請在 backend-api/.env 加上金鑰。")
-    model = GeminiModel(
-        settings.gemini_api_key.get_secret_value(),
-        args.model or settings.gemini_model,
-        min_interval_s=settings.gemini_min_interval_s,
-    )
+    model, limits = build_model(args.provider, args.model, num_gpu=args.num_gpu)
+    prepare(model)
 
     # 現在時間固定成程式啟動的時間。假資料的「幾分鐘前」才會跟情境一致
     now = datetime.now().astimezone()
@@ -59,7 +55,6 @@ def main() -> None:
     def record(result: AgentResult) -> None:
         append_jsonl(log_path, {**result.to_record(), "scenario": args.scenario, "source": "ask"})
 
-    limits = eval_limits(settings.gemini_min_interval_s)
     result = asyncio.run(run_agent(args.question, model, registry, limits=limits, recorder=record))
     print_result(result, args.scenario, log_path)
 
