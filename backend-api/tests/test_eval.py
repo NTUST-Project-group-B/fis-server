@@ -9,6 +9,7 @@ from app.llm_orchestrator.models import RateLimitError
 from experiments.agent_min.checks import (
     Case,
     format_errors,
+    internal_terms,
     keyword_hint,
     load_cases,
     model_seconds,
@@ -89,6 +90,15 @@ def test_keyword_hint():
     assert keyword_hint(case(), record("任何回答")) is None
 
 
+def test_internal_terms():
+    assert internal_terms(record("水溫 25.0°C,讀值正常")) == []
+    found = internal_terms(record("品質旗標是 ok,規則引擎判定 critical(FAKE-TEMP-HIGH)"))
+    assert found == ["品質旗標", "規則引擎", "FAKE-", "ok", "critical"]
+    assert internal_terms(record("Your tank is OK.")) == []  # 大寫的 OK 不算
+    assert internal_terms(record("look book")) == []  # 英文單字裡的 ok 不算
+    assert internal_terms(record("任何回答", fallback_reason="model_error")) is None  # 模板不檢查
+
+
 def test_model_seconds_excludes_wait():
     assert model_seconds(record()) == 1.0
 
@@ -99,6 +109,7 @@ def test_summarize_has_tables():
     assert "| 數字一致 | 1/2(50%) |" in text
     assert "### 題 1 第 2 次" in text
     assert "工具結果沒有的數字:0.02" in text
+    assert "| 含內部用語的回答 | 0/2(0%) |" in text
 
 
 # ---- 跑題組 ----

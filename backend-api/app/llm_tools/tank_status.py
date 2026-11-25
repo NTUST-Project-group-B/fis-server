@@ -25,13 +25,14 @@ from app.rules_engine.engine import ReadingInput, evaluate
 
 TOOL_NAME = "get_tank_status"
 
+# 說明裡不用系統內部的名稱(品質旗標、規則引擎)。理由：模型會照抄給使用者(規劃稿 8.7 節)
 _DESCRIPTION = (
     "查詢本缸最新一筆讀值(水溫 temperature_c 單位 °C、pH、TDS tds_ppm 單位 ppm)、"
-    "量測時間、距今幾分鐘、每個讀值的品質旗標，以及規則引擎判定的進行中警報。"
+    "量測時間、距今幾分鐘、每個讀值的可信度 quality,以及系統依規則判定的進行中警報 active_alerts。"
     "回答跟本缸目前狀況有關的問題時呼叫。不需要參數。"
-    "品質旗標的意思:ok=正常;offline=裝置離線;stuck=數值卡死;out_of_range=超出物理範圍;"
+    "quality 的意思:ok=正常;offline=裝置離線;stuck=數值卡死;out_of_range=超出物理範圍;"
     "temp_mismatch=兩支溫度計不一致;calibration_overdue=pH 校正逾期。"
-    "旗標不是 ok 的讀值可能不可信。"
+    "quality 不是 ok 的讀值可能不可信。"
 )
 
 _READING_FIELDS = ("temperature_c", "ph", "tds_ppm")

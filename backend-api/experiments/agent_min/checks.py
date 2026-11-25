@@ -103,6 +103,27 @@ def keyword_hint(case: Case, record: Record) -> bool | None:
     return ok
 
 
+# 使用者看不懂的系統內部名稱(規劃稿 8.7 節)。清單不完整，只是初步判斷
+_INTERNAL_WORDS = ("品質旗標", "規則引擎", "工具", "get_tank_status", "FAKE-")
+# 工具結果裡的英文代碼。只抓小寫，避免把英文回答的 OK 算進去
+_INTERNAL_CODES = re.compile(
+    r"(?<![A-Za-z_])(ok|offline|stuck|out_of_range|temp_mismatch|calibration_overdue|critical|"
+    r"quality|active_alerts|rule_id)(?![A-Za-z_])"
+)
+
+
+def internal_terms(record: Record) -> list[str] | None:
+    """回答裡的系統內部名稱和英文代碼。改用模板時不檢查，回傳 None。"""
+    if record["fallback_reason"] is not None:
+        return None
+    answer = record["answer"]
+    found = [w for w in _INTERNAL_WORDS if w in answer]
+    for code in _INTERNAL_CODES.findall(answer):
+        if code not in found:
+            found.append(code)
+    return found
+
+
 def model_seconds(record: Record) -> float:
     """耗時扣掉請求間隔的等待。"""
     return (record["total_ms"] - record.get("wait_ms", 0)) / 1000
@@ -145,6 +166,7 @@ def summarize(records: list[Record], cases: list[Case], title: str) -> str:
     tool = _ratio([tool_selection_ok(by_id[r["case_id"]], r) for r in records])
     nums = _ratio([None if (u := unsupported_numbers(by_id[r["case_id"]], r)) is None else not u for r in records])
     hint = _ratio([keyword_hint(by_id[r["case_id"]], r) for r in records])
+    jargon = _ratio([None if (t := internal_terms(r)) is None else bool(t) for r in records])
     fallbacks = Counter(r["fallback_reason"] for r in records if r["fallback_reason"] is not None)
     secs = [model_seconds(r) for r in records]
     tokens_in = sum(r["tokens_in"] or 0 for r in records)
@@ -159,6 +181,7 @@ def summarize(records: list[Record], cases: list[Case], title: str) -> str:
         f"| 工具格式錯誤 | {sum(format_errors(r) for r in records)} 次 |",
         f"| 數字一致 | {_pct(*nums)} |",
         f"| 關鍵字提示符合 | {_pct(*hint)} |",
+        f"| 含內部用語的回答 | {_pct(*jargon)} |",
         f"| 改用模板 | {fallback_text} |",
         f"| 平均輪數 | {mean(r['rounds'] for r in records):.1f} 輪 |",
         f"| 耗時(扣掉等待) | 平均 {mean(secs):.1f} 秒,最長 {max(secs):.1f} 秒 |",
@@ -195,6 +218,7 @@ def summarize(records: list[Record], cases: list[Case], title: str) -> str:
         calls = "、".join(f"{c['name']}{'(錯誤)' if c['is_error'] else ''}" for c in r["tool_calls"]) or "沒有"
         u = unsupported_numbers(case, r)
         h = keyword_hint(case, r)
+        terms = internal_terms(r)
         lines += [
             f"### 題 {case.id} 第 {r.get('repeat', 1)} 次({case.scenario})",
             "",
@@ -203,6 +227,7 @@ def summarize(records: list[Record], cases: list[Case], title: str) -> str:
             f"- 工具呼叫:{calls}",
             f"- 數字檢查:{'不檢查' if u is None else ('通過' if not u else '工具結果沒有的數字:' + '、'.join(u))}",
             f"- 關鍵字提示:{'—' if h is None else ('符合' if h else '不符合')}",
+            f"- 內部用語:{'—' if terms is None else ('、'.join(terms) or '無')}",
         ]
         if r["fallback_reason"] is not None:
             lines.append(f"- 改用模板:{REASON_LABELS.get(r['fallback_reason'], r['fallback_reason'])}。{r['fallback_detail']}")
