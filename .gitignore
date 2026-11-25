@@ -17,3 +17,6 @@ Thumbs.db
 
 # 個人筆記(貼到 Notion 用),不進 git
 backend-api/CODE_WALKTHROUGH.md
+
+# 實驗紀錄(模型的回答和工具呼叫),不進 git
+backend-api/experiments/agent_min/results/
