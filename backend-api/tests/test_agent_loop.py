@@ -12,7 +12,7 @@ import pytest
 from app.llm_orchestrator.fake_model import FakeModel, call_tool, say
 from app.llm_orchestrator.fallback import render_fallback
 from app.llm_orchestrator.loop import AgentResult, LoopLimits, run_agent
-from app.llm_orchestrator.models import ModelError, ModelReply, ToolCall, ToolResultMessage
+from app.llm_orchestrator.models import ModelError, ModelReply, RateLimitError, ToolCall, ToolResultMessage
 from app.llm_orchestrator.prompts import PROMPT_VERSION, SYSTEM_PROMPT
 from app.llm_orchestrator.record import append_jsonl
 from app.llm_tools.fake_data import DEVICE_ID, FakeTankDataSource, make_snapshot
@@ -125,6 +125,12 @@ def test_total_timeout():
 def test_empty_answer_falls_back():
     r = ask(FakeModel([say("")]))
     assert r.fallback_reason == "empty_answer"
+
+
+def test_rate_limit_is_not_counted_as_model_error():
+    r = ask(FakeModel([RateLimitError("Gemini 回應 429")]))
+    assert r.fallback_reason == "rate_limited"
+    assert "請求次數已達上限" in r.answer
 
 
 def test_unexpected_error_falls_back():

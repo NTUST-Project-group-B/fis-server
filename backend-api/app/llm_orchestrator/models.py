@@ -76,6 +76,18 @@ class ModelError(Exception):
     """
 
 
+class RateLimitError(ModelError):
+    """超過模型服務的請求上限，例如 HTTP 429。
+
+    跟一般的 ModelError 分開。理由：評估時不能把額度用完算成模型失敗，否則比較結果失真。
+    """
+
+    def __init__(self, message: str, retry_after_s: float | None = None):
+        super().__init__(message)
+        # 服務建議的等待秒數。沒有提供時是 None
+        self.retry_after_s = retry_after_s
+
+
 class ChatModel(Protocol):
     # 完整模型名稱，寫進紀錄。理由：雲端模型會更新，要知道結果是哪個版本跑的
     name: str

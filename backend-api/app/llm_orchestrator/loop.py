@@ -25,6 +25,7 @@ from app.llm_orchestrator.models import (
     Message,
     ModelError,
     ModelReply,
+    RateLimitError,
     ToolCall,
     ToolResultMessage,
     UserMessage,
@@ -133,6 +134,9 @@ async def run_agent(
         reason, detail = e.reason, e.detail
     except TimeoutError:
         reason, detail = "total_timeout", f"整個問答超過 {limits.total_timeout_s} 秒"
+    except RateLimitError as e:
+        # 要放在 ModelError 前面。RateLimitError 是 ModelError 的一種
+        reason, detail = "rate_limited", str(e)
     except ModelError as e:
         reason, detail = "model_error", str(e)
     except Exception as e:

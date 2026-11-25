@@ -18,6 +18,7 @@ REASON_LABELS = {
     "empty_answer": "模型沒有給出回答",
     "call_timeout": "回應逾時",
     "total_timeout": "回應逾時",
+    "rate_limited": "模型服務的請求次數已達上限",
     "model_error": "模型呼叫失敗",
     "unexpected_error": "程式發生錯誤",
 }
