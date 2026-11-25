@@ -12,6 +12,7 @@ import logging
 import ssl
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from functools import cache
 from typing import Any
 
@@ -73,10 +74,17 @@ class GeminiModel:
         self._sleep = sleep
         self._clock = clock
         self._last_request_at: float | None = None
+        self._waited_s = 0.0
 
     async def chat(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> ModelReply:
+        self._waited_s = 0.0
         data = await self._post(build_request(system, messages, tools))
-        return parse_response(data)
+        return replace(parse_response(data), wait_ms=int(self._waited_s * 1000))
+
+    async def _wait(self, seconds: float) -> None:
+        """為了遵守請求上限而等待。等待的時間另外記錄，比較速度時扣掉。"""
+        self._waited_s += seconds
+        await self._sleep(seconds)
 
     async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         url = f"{BASE_URL}/models/{self.name}:generateContent"
@@ -107,14 +115,14 @@ class GeminiModel:
                         raise RateLimitError(message, retry_after_s=suggested)
                     raise ModelError(message)
                 log.warning("%s。%.1f 秒後重試", message, wait)
-                await self._sleep(wait)
+                await self._wait(wait)
         raise AssertionError("不會執行到這裡")
 
     async def _pace(self) -> None:
         if self._last_request_at is not None:
             wait = self._last_request_at + self._min_interval_s - self._clock()
             if wait > 0:
-                await self._sleep(wait)
+                await self._wait(wait)
         self._last_request_at = self._clock()
 
 

@@ -30,6 +30,9 @@ class ModelReply:
     # token 數。模型有回傳時才有
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # 為了遵守請求上限而等待的毫秒數(請求間隔、重試前的等待)。
+    # 比較模型速度時要扣掉。理由：等待時間取決於額度，不是模型本身的速度
+    wait_ms: int = 0
     # 有些 API 要求下一輪把上一輪回應的部分欄位原樣送回。
     # 模型實作把需要的原始資料放在這裡。協調器不讀、不改
     raw: Any = None

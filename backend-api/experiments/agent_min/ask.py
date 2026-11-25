@@ -76,7 +76,10 @@ def print_result(r: AgentResult, scenario: str, log_path: Path) -> None:
     print("--- 回答 ---")
     print(r.answer)
     print("--- 統計 ---")
-    print(f"輪數 {r.rounds},耗時 {r.total_ms / 1000:.1f} 秒,token 輸入 {r.tokens_in} / 輸出 {r.tokens_out}")
+    print(
+        f"輪數 {r.rounds},耗時 {r.total_ms / 1000:.1f} 秒(其中等待 {r.wait_ms / 1000:.1f} 秒),"
+        f"token 輸入 {r.tokens_in} / 輸出 {r.tokens_out}"
+    )
     if r.used_fallback:
         print(f"改用模板：是。原因:{REASON_LABELS.get(r.fallback_reason, r.fallback_reason)}。細節:{r.fallback_detail}")
     else:

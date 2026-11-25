@@ -73,6 +73,7 @@ class AgentResult:
     rounds: int
     tool_calls: list[ToolCallRecord]
     total_ms: int
+    wait_ms: int  # total_ms 裡為了遵守請求上限而等待的時間。比較速度時用 total_ms - wait_ms
     tokens_in: int | None
     tokens_out: int | None
 
@@ -99,10 +100,12 @@ class _State:
 
     rounds: int = 0
     tool_calls: list[ToolCallRecord] = field(default_factory=list)
+    wait_ms: int = 0
     tokens_in: int | None = None
     tokens_out: int | None = None
 
-    def add_tokens(self, reply: ModelReply) -> None:
+    def add_reply(self, reply: ModelReply) -> None:
+        self.wait_ms += reply.wait_ms
         if reply.input_tokens is not None:
             self.tokens_in = (self.tokens_in or 0) + reply.input_tokens
         if reply.output_tokens is not None:
@@ -158,6 +161,7 @@ async def run_agent(
         rounds=state.rounds,
         tool_calls=state.tool_calls,
         total_ms=int((time.perf_counter() - t0) * 1000),
+        wait_ms=state.wait_ms,
         tokens_in=state.tokens_in,
         tokens_out=state.tokens_out,
     )
@@ -182,7 +186,7 @@ async def _loop(
             reply = await asyncio.wait_for(model.chat(system, messages, tools), timeout=limits.call_timeout_s)
         except TimeoutError:
             raise _GiveUp("call_timeout", f"第 {round_no} 輪超過 {limits.call_timeout_s} 秒") from None
-        state.add_tokens(reply)
+        state.add_reply(reply)
         messages.append(AssistantMessage.from_reply(reply))
 
         if not reply.wants_tools:

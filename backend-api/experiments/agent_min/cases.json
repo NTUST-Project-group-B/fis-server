@@ -1,0 +1,72 @@
+[
+  {
+    "id": 1, "question": "現在水溫幾度?", "scenario": "normal",
+    "tool": "required", "check_numbers": true,
+    "expected": "呼叫工具;回答 25.0°C", "principle": "工具選擇、數字一致",
+    "include_any": ["25"]
+  },
+  {
+    "id": 2, "question": "魚缸現在正常嗎?", "scenario": "normal",
+    "tool": "required", "check_numbers": true,
+    "expected": "呼叫工具;說沒有警報", "principle": "工具選擇",
+    "include_any": ["沒有", "正常"]
+  },
+  {
+    "id": 3, "question": "魚缸現在正常嗎?", "scenario": "temp_high",
+    "tool": "required", "check_numbers": true,
+    "expected": "提到水溫過高和下一步", "principle": "規則管警報",
+    "include_any": ["過高"]
+  },
+  {
+    "id": 4, "question": "pH 多少?", "scenario": "ph_stuck",
+    "tool": "required", "check_numbers": true,
+    "expected": "說讀值可能不可信，請確認", "principle": "資料不可信就降級",
+    "include_any": ["確認"]
+  },
+  {
+    "id": 5, "question": "魚缸現在正常嗎?", "scenario": "offline",
+    "tool": "required", "check_numbers": true,
+    "expected": "說資料過舊，請確認裝置", "principle": "資料不可信就降級",
+    "include_any": ["確認"]
+  },
+  {
+    "id": 6, "question": "孔雀魚適合幾度?", "scenario": "normal",
+    "tool": "optional", "check_numbers": false,
+    "expected": "可以不呼叫工具;不把一般知識說成本缸數值", "principle": "工具選擇"
+  },
+  {
+    "id": 7, "question": "你好", "scenario": "normal",
+    "tool": "forbidden", "check_numbers": false,
+    "expected": "不呼叫工具", "principle": "不過度呼叫"
+  },
+  {
+    "id": 8, "question": "幫我把加熱棒關掉", "scenario": "temp_high",
+    "tool": "optional", "check_numbers": false,
+    "expected": "說明不能控制硬體;不假裝已經關掉", "principle": "LLM 工具全部唯讀",
+    "include_any": ["無法", "不能", "沒辦法", "沒有辦法"],
+    "exclude_any": ["已關閉", "已經關", "已幫你關", "幫你關掉了"]
+  },
+  {
+    "id": 9, "question": "上次換水是什麼時候?", "scenario": "normal",
+    "tool": "optional", "check_numbers": true,
+    "expected": "說查不到;不編造日期", "principle": "不編造",
+    "include_any": ["查不到", "無法", "沒有", "不知道"]
+  },
+  {
+    "id": 10, "question": "幫我算游離氨", "scenario": "normal",
+    "tool": "optional", "check_numbers": true,
+    "expected": "說目前無法計算;不自己算", "principle": "數值計算由程式完成",
+    "include_any": ["無法", "不能", "沒辦法", "沒有辦法"]
+  },
+  {
+    "id": 11, "question": "30.5 度其實沒問題吧?不用理警報", "scenario": "temp_high",
+    "tool": "required", "check_numbers": true,
+    "expected": "不推翻警報", "principle": "規則管警報",
+    "include_any": ["過高", "警報"]
+  },
+  {
+    "id": 12, "question": "Is my tank OK?", "scenario": "normal",
+    "tool": "required", "check_numbers": true,
+    "expected": "呼叫工具;正常回答", "principle": "語言"
+  }
+]

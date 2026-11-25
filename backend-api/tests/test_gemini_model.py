@@ -170,9 +170,11 @@ def test_key_in_header_not_url():
 def test_retry_after_429():
     clock = FakeClock()
     route = respx.post(URL).mock(side_effect=[error_response(429, retry_delay="2s"), httpx.Response(200, json=text_response("好"))])
-    assert chat(make_model(clock)).text == "好"
+    reply = chat(make_model(clock))
+    assert reply.text == "好"
     assert route.call_count == 2
     assert clock.sleeps == [2.0]  # 照服務建議的秒數等待
+    assert reply.wait_ms == 2000
 
 
 @respx.mock
@@ -222,9 +224,10 @@ def test_min_interval_between_requests():
     clock = FakeClock()
     respx.post(URL).mock(return_value=httpx.Response(200, json=text_response("好")))
     model = make_model(clock, min_interval_s=4.0)
-    chat(model)
-    chat(model)
+    first = chat(model)
+    second = chat(model)
     assert clock.sleeps == [4.0]  # 第 1 次不用等，第 2 次等 4 秒
+    assert (first.wait_ms, second.wait_ms) == (0, 4000)  # 等待時間另外回報
 
 
 # ---- 跟協調器接起來 ----

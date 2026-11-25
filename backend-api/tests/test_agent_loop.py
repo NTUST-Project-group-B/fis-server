@@ -188,6 +188,14 @@ def test_tokens_are_summed():
     assert (r.tokens_in, r.tokens_out) == (30, 7)
 
 
+def test_wait_time_is_summed():
+    model = FakeModel([
+        ModelReply(tool_calls=(ToolCall("call-1", "get_tank_status"),), wait_ms=4000),
+        ModelReply(text="正常", wait_ms=4000),
+    ])
+    assert ask(model).wait_ms == 8000
+
+
 def test_tokens_none_when_not_reported():
     r = ask(FakeModel([say("你好")]))
     assert (r.tokens_in, r.tokens_out) == (None, None)
