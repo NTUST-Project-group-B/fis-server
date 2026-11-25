@@ -16,7 +16,7 @@ from experiments.agent_min.checks import (
     tool_selection_ok,
     unsupported_numbers,
 )
-from experiments.agent_min.run_eval import CASES_PATH, run_cases
+from experiments.agent_min.run_eval import CASES_PATH, eval_limits, run_cases
 
 NOW = datetime(2026, 11, 25, 14, 0, tzinfo=timezone(timedelta(hours=8)))
 LIMITS = LoopLimits(call_timeout_s=1.0, total_timeout_s=5.0)
@@ -102,6 +102,13 @@ def test_summarize_has_tables():
 
 
 # ---- 跑題組 ----
+
+def test_limits_include_request_interval():
+    # 間隔 13 秒時，模型仍有完整的 30 秒可以回應
+    limits = eval_limits(13)
+    assert limits.call_timeout_s == 30 + 13
+    assert limits.total_timeout_s == 60 + 4 * 13
+
 
 def test_run_cases_records_each_repeat():
     model = FakeModel([call_tool("get_tank_status"), say("25.0°C"), call_tool("get_tank_status"), say("25.0°C")])

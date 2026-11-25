@@ -21,10 +21,11 @@ from pathlib import Path
 from app.config import get_settings
 from app.llm_orchestrator.fallback import REASON_LABELS
 from app.llm_orchestrator.gemini import GeminiModel
-from app.llm_orchestrator.loop import AgentResult, LoopLimits, run_agent
+from app.llm_orchestrator.loop import AgentResult, run_agent
 from app.llm_orchestrator.record import append_jsonl
 from app.llm_tools.fake_data import DEVICE_ID, SCENARIOS, FakeTankDataSource, make_snapshot
 from app.llm_tools.registry import build_registry
+from experiments.agent_min.run_eval import eval_limits
 
 RESULTS_DIR = Path(__file__).parent / "results"
 
@@ -58,7 +59,8 @@ def main() -> None:
     def record(result: AgentResult) -> None:
         append_jsonl(log_path, {**result.to_record(), "scenario": args.scenario, "source": "ask"})
 
-    result = asyncio.run(run_agent(args.question, model, registry, limits=LoopLimits(), recorder=record))
+    limits = eval_limits(settings.gemini_min_interval_s)
+    result = asyncio.run(run_agent(args.question, model, registry, limits=limits, recorder=record))
     print_result(result, args.scenario, log_path)
 
 
