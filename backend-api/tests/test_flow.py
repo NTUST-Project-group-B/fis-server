@@ -71,6 +71,15 @@ def test_rate_limit_retry(client):
     assert route.call_count == 2
 
 
+def test_misspelled_field_is_rejected(client):
+    resp = client.post(
+        "/api/v1/device/readings",
+        json={"device_id": "tank-01", "temperature_c": 25.0, "pH": 7.2},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"][0]["loc"] == ["body", "pH"]
+
+
 @respx.mock
 def test_discord_failure_does_not_fail_upload(client):
     respx.post(FAKE_URL).mock(return_value=httpx.Response(500, text="boom"))
