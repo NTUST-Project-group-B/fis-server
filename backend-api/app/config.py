@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     # 用 SecretStr,印出設定時只會顯示 **********,URL 不會出現在 log。
     discord_webhook_url: SecretStr
 
+    # 裝置金鑰。ESP32 上傳時放在 X-Device-Key header。
+    # 沒設定或是空字串時，裝置 API 拒收所有上傳(回 500)
+    device_key: SecretStr | None = None
+
     # Gemini API(最小 Agent 實驗用)。沒設定時，只有用到 Gemini 才會報錯
     gemini_api_key: SecretStr | None = None
     # API 用的模型 ID。換模型時，在 .env 設 GEMINI_MODEL
