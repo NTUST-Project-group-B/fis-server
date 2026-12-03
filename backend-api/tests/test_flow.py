@@ -1,4 +1,5 @@
 import json
+import logging
 
 import httpx
 import pytest
@@ -60,6 +61,18 @@ def test_alert_is_sent_to_discord(client):
     assert route.call_count == 1
     embed = json.loads(route.calls[0].request.content)["embeds"][0]
     assert embed["title"] == "水溫過高"
+
+
+@respx.mock
+def test_webhook_url_not_in_logs(client, caplog):
+    # webhook 網址裡有密碼部分，不可以寫進伺服器紀錄
+    caplog.set_level(logging.INFO)
+    route = respx.post(FAKE_URL).mock(return_value=httpx.Response(204))
+    resp = client.post(READINGS_URL, json={"device_id": "tank-01", "temperature_c": 30.5}, headers=KEY_HEADER)
+
+    assert resp.status_code == 200
+    assert route.call_count == 1
+    assert FAKE_URL not in caplog.text
 
 
 @respx.mock
